@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Student;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,12 +16,72 @@ use Illuminate\View\View;
 class StudentController extends Controller
 {
     /**
-     * List all students.
+     * How many students are shown on one page.
+     */
+    private const PER_PAGE = 5;
+
+    /**
+     * Workshop 5: only return the page.
+     * No students are loaded here - the page's JavaScript fetches them
+     * from data() straight after it loads.
      */
     public function index(): View
     {
-        return view('students.index', [
-            'students' => Student::latest()->get(),
+        return view('students.index');
+    }
+
+    /**
+     * Workshop 5: search + paginate students and return them as JSON.
+     * Used for the first load, for searching and for changing pages, e.g.
+     * GET /students/data?page=1
+     * GET /students/data?search=john&page=2
+     */
+    public function data(Request $request): JsonResponse
+    {
+        // Get the search term from the request
+        $search = trim((string) $request->query('search', ''));
+
+        // Get the requested page (never below 1)
+        $page = max(1, (int) $request->query('page', 1));
+
+        // Create a Student query
+        $query = Student::query();
+
+        // Apply the search condition if a search term exists (name or email)
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Work out the last page from the total number of matching students
+        // e.g. 47 students / 10 per page = 5 pages. Always at least 1 page.
+        $total = $query->count();
+        $lastPage = max(1, (int) ceil($total / self::PER_PAGE));
+
+        // Asking for a page past the end gives the last page instead
+        $page = min($page, $lastPage);
+
+        // Apply pagination using skip() and take()
+        $students = $query
+            ->orderByDesc('id')
+            ->skip(($page - 1) * self::PER_PAGE)
+            ->take(self::PER_PAGE)
+            ->get();
+
+        // Return the students and pagination information as JSON
+        return response()->json([
+            'students' => $students->map(fn (Student $student) => [
+                'id' => $student->id,
+                'name' => $student->name,
+                'email' => $student->email,
+                'phone' => $student->phone,
+                'age' => $student->age,
+            ]),
+            'current_page' => $page,
+            'last_page' => $lastPage,
+            'total' => $total,
         ]);
     }
 

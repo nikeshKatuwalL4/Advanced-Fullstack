@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -22,6 +23,45 @@ class CourseController extends Controller
             : $request->user()->courses()->latest()->get();
 
         return view('courses.index', ['courses' => $courses]);
+    }
+
+    /**
+     * Workshop 5: search courses by name and return them as JSON.
+     * Called by the Fetch request on the courses page, e.g.
+     * GET /courses/search?search=laravel
+     *
+     * Same rule as index(): admin searches every course,
+     * a normal user only ever searches their own courses.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        // Extract the search parameter (an empty search returns every allowed course)
+        $search = trim((string) $request->query('search', ''));
+
+        // Build the course query, limited to what this user is allowed to see
+        $user = $request->user();
+
+        $query = $user->isAdmin()
+            ? Course::with('user')
+            : $user->courses();
+
+        // Courses whose name contains the search term
+        if ($search !== '') {
+            $query->where('name', 'like', '%' . $search . '%');
+        }
+
+        $courses = $query->latest()->get();
+
+        // Return the matching courses as JSON
+        return response()->json(
+            $courses->map(fn (Course $course) => [
+                'id' => $course->id,
+                'code' => $course->code,
+                'name' => $course->name,
+                'credits' => $course->credits,
+                'owner' => $user->isAdmin() ? ($course->user?->name ?? 'No owner') : null,
+            ])
+        );
     }
 
     /**

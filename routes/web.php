@@ -26,6 +26,11 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+    // Workshop 5: these two must come BEFORE the resource routes, otherwise
+    // Laravel reads /courses/search as /courses/{course} (and the same for students)
+    Route::get('/courses/search', [CourseController::class, 'search'])->name('courses.search');
+    Route::get('/students/data', [StudentController::class, 'data'])->name('students.data');
+
     Route::resource('courses', CourseController::class);
     Route::resource('students', StudentController::class);
 

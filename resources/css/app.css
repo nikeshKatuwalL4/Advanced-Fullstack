@@ -320,6 +320,44 @@ textarea.form-control {
     margin-bottom: 22px;
 }
 
+/* Workshop 5: search box, pagination and table messages */
+.search-box {
+    max-width: 420px;
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.page-label {
+    min-width: 100px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.empty-state h3 {
+    margin: 0 0 8px;
+}
+
+.empty-state p {
+    margin: 0;
+}
+
+.empty-state.is-error h3 {
+    color: var(--danger);
+}
+
 @media (max-width: 768px) {
     .sidebar {
         width: 70px;
