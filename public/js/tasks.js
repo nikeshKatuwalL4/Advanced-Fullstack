@@ -56,6 +56,11 @@ async function confirmDelete(button) {
                 .querySelector(`#tasks-grid button[data-id="${id}"]`)
                 ?.closest(".task-card")
                 ?.remove();
+
+            // Last card gone: show the empty state
+            if (!document.querySelector("#tasks-grid .task-card")) {
+                renderTaskCards([]);
+            }
         }, 1000);
     } catch (err) {
         console.log("Error", err);
@@ -111,7 +116,7 @@ function renderTaskCards(tasks) {
                     No tasks found
                 </h3>
                 <p class="mt-2 text-sm text-gray-500">
-                    Try a different search term.
+                    ${searchInput.value ? "Try a different search term." : "Create your first task to get started."}
                 </p>
             </div>
         `;
@@ -131,20 +136,18 @@ function renderTaskCards(tasks) {
         const card = document.createElement("div");
 
         card.className =
-            "task-card flex h-full flex-col rounded-lg border border-gray-200 bg-white p-5 shadow-sm";
+            "task-card flex h-full flex-col rounded-lg border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md";
 
         card.innerHTML = `
-            <div class="mb-3">
-                <h3 class="text-lg font-semibold text-gray-900">
-                    ${escapeHtml(task.title)}
-                </h3>
-            </div>
+            <h3 class="mb-2 text-lg font-semibold wrap-break-word text-gray-900">
+                ${escapeHtml(task.title)}
+            </h3>
 
-            <p class="mb-4 flex-1 text-sm text-gray-600">
-                ${escapeHtml(task.description)}
+            <p class="mb-4 line-clamp-3 text-sm leading-relaxed text-gray-600">
+                ${escapeHtml(task.description || "No description provided.")}
             </p>
 
-            <div class="mb-4 flex items-center justify-between">
+            <div class="mt-auto mb-4 flex flex-wrap items-center justify-between gap-2">
                 <span class="rounded-full px-3 py-1 text-xs font-medium ${
                     statusClasses[task.status] ?? "bg-gray-100 text-gray-800"
                 }">
@@ -152,25 +155,23 @@ function renderTaskCards(tasks) {
                 </span>
 
                 <span class="text-sm text-gray-500">
-                    ${escapeHtml(dueDate)}
+                    Due: ${escapeHtml(dueDate)}
                 </span>
             </div>
 
-            <div class="flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+            <div class="flex items-center gap-2 border-t border-gray-100 pt-4">
                 <a href="/tasks/${encodeURIComponent(task.id)}"
-                    class="rounded bg-gray-100 px-3 py-2 text-sm hover:bg-gray-200">
+                    class="rounded-md border border-gray-300 px-3 py-2 text-sm hover:bg-gray-100">
                     View
                 </a>
 
                 <a href="/tasks/${encodeURIComponent(task.id)}/edit"
-                    class="rounded bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">
+                    class="rounded-md bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">
                     Edit
                 </a>
 
-                <button type="button"
-                    class="rounded bg-red-600 px-3 py-2 text-sm text-white hover:bg-red-700"
-                    data-id="${escapeHtml(task.id)}"
-                    onclick="openDeleteConfirmation(this)">
+                <button type="button" data-id="${escapeHtml(task.id)}" onclick="openDeleteConfirmation(this)"
+                    class="ml-auto cursor-pointer rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 hover:bg-red-100">
                     Delete
                 </button>
             </div>
@@ -192,6 +193,7 @@ function formatDate(dateString) {
         month: "short",
         day: "2-digit",
         year: "numeric",
+        timeZone: "UTC", // stop the date shifting a day
     });
 }
 
